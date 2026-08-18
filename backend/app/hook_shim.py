@@ -1,4 +1,4 @@
-"""CC Live Timeline hook shim。
+"""ClaudeCode Live Timeline hook shim。
 
 Claude Code 在每个 hook 事件（PreToolUse / PostToolUse / SessionStart / SessionEnd /
 Notification / Stop ...）时调用本程序，我们把它收到的 JSON 原样转发到本机 socket，

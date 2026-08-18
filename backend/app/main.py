@@ -1,4 +1,4 @@
-"""CC Live Timeline 后端应用。
+"""ClaudeCode Live Timeline 后端应用。
 
 提供 Session 管理、Event 上报、Timeline 查询与 WebSocket 实时推送。
 """
@@ -39,7 +39,7 @@ async def lifespan(_app: FastAPI):
             server.close()
 
 
-app = FastAPI(title="CC Live Timeline", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="ClaudeCode Live Timeline", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

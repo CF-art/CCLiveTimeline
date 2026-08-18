@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# CC Live Timeline — 分别启动 / 停止前端、后端的开发脚本
+# ClaudeCode Live Timeline — 分别启动 / 停止前端、后端的开发脚本
 #
 # 用法:
 #   ./dev.sh backend     # 只启动后端 (uvicorn :8000) — 后台运行 + PID 文件
@@ -96,7 +96,7 @@ case "${1:-all}" in
   all)
     start_backend
     start_frontend
-    echo "── CC Live Timeline ───────────────────────────"
+    echo "── ClaudeCode Live Timeline ─────────────────────"
     echo "  后端  $BACKEND_BASE   前端  http://$BACKEND_HOST:$FRONTEND_PORT"
     echo "  按 Ctrl+C 结束前台跟随（前后端仍在后台运行）"
     echo "  停止: ./dev.sh stop"

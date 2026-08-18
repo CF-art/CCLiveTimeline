@@ -1,12 +1,12 @@
 产品定位调整为：
 
-> **CC Live Timeline：一个自动连接 Claude Code 的多 Agent 活动时间线系统，让开发者以可视化方式观察 Agent 在什么时候、做了什么。**
+> **ClaudeCode Live Timeline：一个自动连接 Claude Code 的多 Agent 活动时间线系统，让开发者以可视化方式观察 Agent 在什么时候、做了什么。**
 
 它不是 Dashboard，也不是 Agent 游戏，而是 **Coding Agent Observability Layer**。
 
 ---
 
-# CC Live Timeline
+# ClaudeCode Live Timeline
 
 ## Product Requirements Document (PRD)
 
@@ -21,7 +21,7 @@
 
 ## 1.1 产品简介
 
-CC Live Timeline 是一个用于观察 Claude Code 工作过程的可视化工具。
+ClaudeCode Live Timeline 是一个用于观察 Claude Code 工作过程的可视化工具。
 
 它自动 attach Claude Code Session，收集 Agent 行为事件，并按照 Agent 维度展示时间线。
 
@@ -43,7 +43,7 @@ Claude Code
  Agent Events
      |
      |
- CC Live Timeline
+ ClaudeCode Live Timeline
      |
      |
  Visual Timeline
@@ -451,7 +451,7 @@ Browser Timeline Update
 ```
 +--------------------------------+
 
-CC Live Timeline
+ClaudeCode Live Timeline
 
 
 Project:
@@ -858,7 +858,7 @@ Polish
 
 # 19. 产品愿景
 
-CC Live Timeline 最终目标：
+ClaudeCode Live Timeline 最终目标：
 
 > 让 Coding Agent 的工作过程像人类开发一样可见、可理解、可回放。
 

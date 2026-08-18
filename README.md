@@ -1,4 +1,4 @@
-# CC Live Timeline
+# ClaudeCode Live Timeline
 
 一个自动连接 Claude Code 的多 Agent 活动时间线工具，在浏览器里观察每个 Agent 何时、做了什么、当前在干嘛。
 
@@ -10,7 +10,7 @@
 
 > 想在浏览器里直接看界面效果？这里有一份**公开演示页**（无需本地后端）：
 >
-> **https://cf-art.github.io/CCLiveTimeline/**
+> **https://cf-art.github.io/ClaudeCodeLiveTimeline/**
 
 演示页是**纯静态**的：页面分两部分——上半是介绍，下半是完整界面。由于 GitHub Pages
 无法运行后端 / WebSocket，演示页用一个**浏览器内模拟引擎**持续生成假数据，让 LLM 调用
@@ -37,7 +37,7 @@ cd frontend && CCLIVE_DEMO=1 npm run dev   # 打开 http://localhost:5173
 - **路径无空格**：hook 指向无空格路径的 wrapper，内部再引号引用真实路径，避免带空格目录被截断。
 - **零侵入**：不动 Claude 的输入/行为，只读观察；卸载后不留痕迹。
 
-**效果**：你正常开 cc 干活，时间线 1 秒内实时刷新。即使 CC Live Timeline 挂了，你的 Claude Code 照常工作。
+**效果**：你正常开 cc 干活，时间线 1 秒内实时刷新。即使 ClaudeCode Live Timeline 挂了，你的 Claude Code 照常工作。
 
 ---
 
@@ -106,7 +106,7 @@ cd frontend && npm run dev
 
 ## 页面 & 交互
 
-![CC Live Timeline 界面预览](./overview.png)
+![ClaudeCode Live Timeline 界面预览](./overview.png)
 
 每个正在工作的 Agent 是一个卡片（叫 **Workcell**），用一位像素发光伙伴 + 现场道具表达它此刻在做什么：
 

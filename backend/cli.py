@@ -138,7 +138,7 @@ def cmd_hooks(_args) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="cc-live", description="CC Live Timeline (Observability)")
+    parser = argparse.ArgumentParser(prog="cc-live", description="ClaudeCode Live Timeline (Observability)")
     sub = parser.add_subparsers(dest="command")
 
     run = sub.add_parser("run", help="启动后前端 + 安装 hooks，观察所有 cc 会话")

@@ -1,4 +1,4 @@
-"""CC Live Timeline 数据模型。
+"""ClaudeCode Live Timeline 数据模型。
 
 对应 PRD 第 12 节的数据模型：Agent / Session / AgentEvent。
 """

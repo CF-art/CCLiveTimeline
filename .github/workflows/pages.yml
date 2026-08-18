@@ -1,7 +1,7 @@
 name: Deploy GitHub Pages
 
 # 静态演示版：push 到 main 时，构建「浏览器内模拟引擎」版前端并发布到 Pages。
-# 上线地址：https://cf-art.github.io/CCLiveTimeline/
+# 上线地址：https://cf-art.github.io/ClaudeCodeLiveTimeline/
 on:
   push:
     branches: [main]

@@ -10,7 +10,7 @@ const demo = process.env.CCLIVE_DEMO === '1'
 
 export default defineConfig({
   plugins: [react()],
-  base: process.env.CCLIVE_BASE || (demo ? '/CCLiveTimeline/' : '/'),
+  base: process.env.CCLIVE_BASE || (demo ? '/ClaudeCodeLiveTimeline/' : '/'),
   define: { __DEMO__: demo },
   server: {
     port: process.env.CCLIVE_FRONTEND_PORT ? Number(process.env.CCLIVE_FRONTEND_PORT) : 5173,
