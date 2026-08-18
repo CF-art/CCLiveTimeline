@@ -180,6 +180,13 @@ function Boot({ done, onDone }) {
 // ============================================================
 export default function App() {
   const demo = useDemo(DEMO)
+  // useDemo 返回 liveMap/history，转成按会话 id 可查的 byId（供 sel 取整条 timeline）
+  const demoById = useMemo(() => {
+    const m = {}
+    for (const k of Object.keys(demo.liveMap)) m[k] = demo.liveMap[k]
+    for (const k of Object.keys(demo.history)) m[k] = demo.history[k]
+    return m
+  }, [demo])
   const [theme, toggleTheme] = useTheme()
   const [sessionsState, setSessions] = useState([])
   const [selId, setSelId] = useState(null)
@@ -198,7 +205,7 @@ export default function App() {
   // 当前选中会话的数据：DEMO 直接取模拟数据；实时模式取 /timeline 返回 + ws 实时更新。
   const sel = selId == null
     ? null
-    : (DEMO ? demo.byId[selId] || null : singleState)
+    : (DEMO ? demoById[selId] || null : singleState)
 
   const runningCount = sessions.filter((s) => s.status === 'running').length
 
