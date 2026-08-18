@@ -9,26 +9,26 @@
    背景只留一丝晨光，让伙伴和他的动作成为视觉主角。
    ============================================================ */
 
-:root {
-  /* 观测台环境 */
+:root[data-theme="light"] {
+  /* 观测台环境（light 暖纸，明亮主题） */
   --paper: #f3efe5;        /* 暖纸面 */
   --paper-deep: #ece4d3;   /* 纸影 */
-  --ink: #2b2520;          /* 深暖墨 */
-  --ink-soft: #57503f;
-  --muted: #8f8573;
+  --ink: #211c15;          /* 深暖墨（加深，保证浅底可读） */
+  --ink-soft: #4a4436;     /* 次级文字（加深，比原 #57503f 更清晰） */
+  --muted: #6e6555;        /* 弱化文字（加深，从模糊档升到可读档） */
   --hairline: #ddd3bc;     /* 暖描边 */
   --grid-line: #e5dcc8;    /* 纸面坐标纹 */
   --grid-major: #d6ccb4;
 
-  /* 信号 */
+  /* 信号（浅底高对比） */
   --coral: #e07b4f;        /* 暖橙 · 唤醒/警示 */
   --coral-deep: #b34f2a;
   --amber: #dfa63f;        /* 晨曦光 */
-  --green: #5d9262;        /* 在进行 */
-  --red: #cf5b4b;          /* 出错 */
+  --green: #4f8a58;        /* 在进行 */
+  --red: #c24b3b;          /* 出错 */
   --blue: #3e7bb5;         /* 暮蓝 */
 
-  /* 伙伴光体（原来是金属，去掉机械感，改为柔光质地） */
+  /* 伙伴光体（柔光质地） */
   --metal: #b9c0c9;        /* 柔和雾灰（柔光框架） */
   --metal-hi: #d7dde3;     /* 雾灰高光 */
   --robot: #3f7fb8;        /* 主体暮蓝 */
@@ -48,14 +48,64 @@
   /* per-event accent（浅色底高对比） */
   --ev-thinking: #8a6fc9;
   --ev-reading: #4a83c9;
-  --ev-writing: #d08a20;
+  --ev-writing: #c5821c;
   --ev-running: #3f8f68;
   --ev-testing: #cf5f96;
-  --ev-error: #cf5b4b;
+  --ev-error: #c24b3b;
   --ev-success: #5d9262;
   --ev-waiting: #d08a20;
-  --ev-message: #8f8573;
+  --ev-message: #7a7060;
   --ev-start: #4a83c9;
+}
+
+/* 暗黑主题（默认，当前视觉主体） */
+:root {
+  /* 观测台环境（暗黑主题） */
+  --paper: #0b0f15;        /* 碳黑近蓝基底 */
+  --paper-deep: #0e141d;   /* 更深的墨影 */
+  --ink: #eef2f9;          /* 亮灰蓝墨（暗底醒目） */
+  --ink-soft: #bcc6d6;     /* 次级文字——提亮，保证小字/副文字在暗底可读 */
+  --muted: #8e9ab0;        /* 弱化文字——提亮，从难以辨认的灰蓝升到可读档 */
+  --hairline: #202a3a;     /* 暗描边 */
+  --grid-line: #151d2b;    /* 暗坐标纹 */
+  --grid-major: #263140;
+
+  /* 信号（暗底高对比，提亮） */
+  --coral: #ff8a5c;        /* 亮橙 · 唤醒/警示 */
+  --coral-deep: #e06a3d;
+  --amber: #f0b34a;        /* 晨曦光 */
+  --green: #5fcf95;        /* 在进行 */
+  --red: #ef6a5c;          /* 出错 */
+  --blue: #6aa3e0;         /* 暮蓝 */
+
+  /* 伙伴光体（柔光质地，对暗底提亮） */
+  --metal: #59626f;        /* 柔和雾灰（柔光框架） */
+  --metal-hi: #7d8797;     /* 雾灰高光 */
+  --robot: #5f9be0;        /* 主体暮蓝 */
+  --robot-hi: #8bbcf2;     /* 高光晴蓝 */
+  --robot-dark: #3a6b9e;   /* 暗部深蓝 */
+
+  /* 卡片 */
+  --panel: #131a27;
+  --panel-edge: #2a3548;
+
+  --font-display: 'Jersey 10', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --radius: 18px;
+  --radius-sm: 9px;
+
+  /* per-event accent（暗底高对比） */
+  --ev-thinking: #b08cf2;
+  --ev-reading: #68a5e8;
+  --ev-writing: #e0a32e;
+  --ev-running: #4fc08a;
+  --ev-testing: #dd7aa6;
+  --ev-error: #ef6a5c;
+  --ev-success: #7cc97a;
+  --ev-waiting: #e0a32e;
+  --ev-message: #a79c8a;
+  --ev-start: #54b0c6;
 }
 
 html, body, #root { height: 100%; }
@@ -724,9 +774,11 @@ body[data-booting='0'] .boot {
   min-width: 0;
   font-size: 0.76rem;
   color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* 完整显示简要，长文本自动换行；overflow 仅作极端兜底 */
+  line-height: 1.35;
+  word-break: break-word;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .tnode__count {
   flex: none;
@@ -1365,3 +1417,512 @@ body[data-booting='0'] .boot {
   .intro__features { grid-template-columns: 1fr; }
   .intro { padding: 3rem 1.2rem 6rem; }
 }
+
+/* ================================================================
+   暗黑主题 override 层 —— 在原暖色结构之上叠加暗黑配色 + 放大可读性。
+   伴随 :root 变量暗黑化，把尚存的硬编码浅色卡片/描边/高光统一压暗，
+   并把时间线图标、字体、点击目标放大到更舒适。
+   ================================================================ */
+
+/* ================================================================
+   主题化 override 层说明：
+   - 下方“dark 专属”规则带 [data-theme="dark"] 前缀，仅暗色主题生效；
+     未加前缀的尺寸/结构/可读性规则 = 两主题通用；
+   - light 主题由 1~1368 的原始暖纸结构 + 顶部 :root[data-theme 无] 变量提供。
+   ================================================================ */
+
+/* 细滚动条尺寸（通用） */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+
+/* ---- dark 专属：顶部暖阳收敛为暗底微光 / 滚动条暗块 ---- */
+[data-theme="dark"] body::before {
+  background:
+    radial-gradient(120% 70% at 85% -10%, rgba(63,143,187,0.14), transparent 60%),
+    radial-gradient(100% 60% at 5% -6%, rgba(240,179,74,0.08), transparent 55%),
+    radial-gradient(90% 50% at 70% 0%, rgba(120,163,220,0.10), transparent 70%);
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb { background: #2a3548; border-radius: 8px; border: 3px solid var(--paper); }
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: #35445c; }
+
+/* 任意键继续 - boot 面板底色走变量，已随 :root 变暗 */
+
+/* ---- dark 专属：卡片白色渐变 → 暗色面板 ---- */
+[data-theme="dark"] .workcell,
+[data-theme="dark"] .session {
+  border-color: var(--hairline);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.02), transparent 26px),
+    linear-gradient(165deg, #151c29, var(--panel));
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.03),
+    0 14px 30px -16px rgba(0,0,0,0.7);
+}
+
+/* dark 专属：机卡头 / 会话标题条 */
+[data-theme="dark"] .wc__head,
+[data-theme="dark"] .session__bar {
+  background: linear-gradient(180deg, #151c29, #101622);
+}
+
+/* dark 专属：现场舞台去暖橙、转暗蓝气氛 */
+[data-theme="dark"] .wc__stage {
+  background:
+    radial-gradient(120% 130% at 0% 0%, rgba(63,143,187,0.12), transparent 55%),
+    linear-gradient(180deg, #121827, var(--panel));
+}
+
+/* 当前动作播报条：放大（通用） */
+.wc__voice {
+  font-size: 1.02rem;
+  padding: 0.7rem 0.95rem;
+}
+.wc__voice-emoji { font-size: 1.2rem; }
+.wc__voice-count { font-size: 0.78rem; padding: 0 8px; }
+
+/* dark 专属：播报条暗背景描边 */
+[data-theme="dark"] .wc__voice {
+  background: rgba(19,26,39,0.75);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+/* 纵向 track 背景走变量；dark 作更深处理 */
+[data-theme="dark"] .track {
+  background: linear-gradient(180deg, var(--paper), var(--paper-deep));
+}
+
+/* 轨道节点 —— 放大图标 / 字体 / 点击目标 */
+.tnode {
+  gap: 14px;
+  padding: 9px 11px;
+  border-radius: 11px;
+}
+.tnode:hover { background: rgba(255,255,255,0.05); }
+.tnode__time {
+  width: 74px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.tnode__mark {
+  width: 42px; height: 42px;
+  border-radius: 12px;
+  font-size: 22px;
+}
+.tnode__brief { font-size: 0.97rem; }
+.tnode__count {
+  min-width: 32px; height: 28px; padding: 0 9px;
+  border-radius: 14px;
+  font-size: 0.8rem;
+  box-shadow: 0 0 0 3px var(--paper);
+}
+
+/* 正在做 / 出错节点的呼吸光晕，适配暗底 */
+.tnode--active {
+  background: rgba(240, 157, 63, 0.14);
+}
+.tnode--active .tnode__mark {
+  box-shadow:
+    inset 0 0 0 1px var(--node-color),
+    0 0 0 4px rgba(240,157,63,0.22),
+    0 8px 18px rgba(0,0,0,0.5);
+}
+
+/* tooltip 保持深底已是暗色，放大字号 */
+.tnode__tip {
+  font-size: 0.82rem;
+  line-height: 1.55;
+  max-width: 360px;
+  padding: 0.5rem 0.7rem;
+}
+
+/* 侧栏条目：放大 + 亮色 hover */
+.rail__item {
+  font-size: 0.9rem;
+  padding: 0.62rem 0.75rem;
+}
+.rail__item:hover { background: rgba(255,255,255,0.05); }
+.rail__item.is-active {
+  background: color-mix(in srgb, var(--coral) 14%, var(--paper));
+}
+.rail__item-sub { font-size: 0.74rem; }
+.rail__brand { font-size: 1.9rem; }
+
+/* ---- 侧栏选中聚焦：未选中项略降亮但清晰可读，只有选中项全亮 ---- */
+.rail__item-title { font-weight: 600; }
+/* 标题与副文字上下分行（原本都是 inline span 连在一行） */
+.rail__item-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+}
+.rail__item {
+  display: flex;
+  align-items: center;
+  text-align: left;
+}
+.rail__item {
+  position: relative;
+  opacity: 0.84;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  transition: opacity 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+.rail__item .rail__item-sub {
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+.rail__item.is-active .rail__item-sub { color: var(--ink); }
+
+/* LLM 组标题：小而不失辨识 */
+.gauge__llm-label {
+  font-size: 0.68rem;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+.rail__item:hover {
+  opacity: 0.94;
+  color: var(--ink);
+}
+.rail__item.is-active {
+  opacity: 1;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--coral) 9%, transparent), transparent 60%),
+    color-mix(in srgb, var(--coral) 16%, var(--paper));
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--coral) 35%, transparent);
+}
+.rail__item.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12%;
+  bottom: 12%;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--coral), var(--coral-deep));
+}
+.rail__item.is-active .rail__item-title { color: var(--ink); }
+.rail__item.is-active .rail__item-sub { color: var(--ink-soft); }
+.rail__item.is-active:hover { opacity: 1; }
+
+/* 顶栏（通用字号；dark 专属暗背景） */
+.topbar__title { font-size: 1.7rem; }
+.topbar__path { font-size: 0.78rem; }
+.statuschip {
+  font-size: 0.76rem;
+  padding: 0.4rem 0.75rem;
+}
+[data-theme="dark"] .topbar { background: rgba(11, 15, 21, 0.82); }
+[data-theme="dark"] .statuschip { background: rgba(19, 26, 39, 0.8); }
+
+/* 会话头信息放大（通用） */
+.session__title { font-size: 0.92rem; }
+.session__path { font-size: 0.72rem; }
+.session__start { font-size: 0.72rem; }
+
+/* UsageGauge 读数放大（通用）；卡片暗色面板（dark 专属） */
+.gauge__ro-value { font-size: 1.25rem; }
+.gauge__ro-label { font-size: 0.62rem; }
+.gauge__call-count { font-size: 0.9rem; }
+[data-theme="dark"] .gauge {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.02), transparent 20px),
+    linear-gradient(180deg, #151c29, var(--panel));
+  border-color: var(--hairline);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.02), 0 16px 34px -20px rgba(0,0,0,0.75);
+}
+
+/* 现场道具：白纸/代码页 → 暗色板（dark 专属；light 用原始亮纸版） */
+[data-theme="dark"] .prop__page,
+[data-theme="dark"] .prop__code {
+  background: #1b2433;
+  border-color: #3a4554;
+  box-shadow: 0 2px 0 #0a0e14;
+}
+[data-theme="dark"] .prop__page::before { background: #3a4554; box-shadow: 0 5px 0 #2f3a48, 0 10px 0 #27313e; }
+[data-theme="dark"] .prop--writing .prop__code i:nth-child(1) { background: #8fcaa8; }
+[data-theme="dark"] .prop--waiting .prop__idle { background: #151c29; }
+
+/* Demo / Intro 暗色化（dark 专属） */
+[data-theme="dark"] .demo-page { background: var(--paper); }
+[data-theme="dark"] .intro {
+  background:
+    radial-gradient(110% 80% at 82% 8%, rgba(63,143,187,0.14), transparent 55%),
+    radial-gradient(90% 60% at 4% 12%, rgba(240,179,74,0.08), transparent 50%);
+}
+[data-theme="dark"] .intro__card {
+  border-color: var(--hairline);
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), var(--panel));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.02), 0 16px 30px -20px rgba(0,0,0,0.7);
+}
+[data-theme="dark"] .intro__brand-logo {
+  background: linear-gradient(165deg, #151c29, #101622);
+  border-color: var(--panel-edge);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.03), 0 10px 22px -12px rgba(0,0,0,0.7);
+}
+[data-theme="dark"] .intro__card-icon {
+  background: color-mix(in srgb, var(--fcolor) 15%, var(--paper));
+}
+[data-theme="dark"] .intro__title { text-shadow: none; }
+[data-theme="dark"] .intro__work::after {
+  background: linear-gradient(90deg, rgba(255,138,92,0.30), rgba(95,155,224,0.26));
+}
+[data-theme="dark"] .intro__cta {
+  background: linear-gradient(180deg, #ffa06b, var(--coral));
+  border-color: rgba(255,138,92,0.6);
+}
+
+/* 会话指标带 —— 工具调用 / LLM 调用 / 事件 / 错误 / 已进行 */
+.gauge__metrics {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+}
+@media (max-width: 720px) { .gauge__metrics { grid-template-columns: repeat(2, 1fr); } }
+.gauge__metric {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.4rem 0.55rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  border: 1px solid var(--hairline);
+}
+.gauge__metric-icon {
+  flex: none;
+  font-size: 1.05rem;
+  filter: saturate(1.1);
+}
+.gauge__metric-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.gauge__metric-label {
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gauge__metric-value {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 1.14rem;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+/* 标签可读性：提亮 + 放大 + 加粗，暗底小字可清晰辨认 */
+.gauge__metric-label {
+  color: var(--ink-soft);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.gauge__metric-icon { font-size: 1.15rem; }
+.gauge__ro-label {
+  color: var(--ink-soft);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+}
+.gauge__ro-value { font-weight: 700; }
+
+/* ---- LLM 用量与耗时：一组含组标题、六列合一（in/out/cache/avg/p99） ---- */
+.gauge__llm {
+  padding: 0.35rem 0.7rem 0.55rem;
+}
+.gauge__llm-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.58rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.2rem;
+}
+.gauge__llm-label::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, var(--ev-reading), var(--ev-writing));
+  flex: none;
+}
+.gauge__ro-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.1rem;
+}
+.gauge__ro-grid .gauge__ro {
+  padding: 0.4rem 0.45rem;
+}
+.gauge__ro-grid .gauge__ro + .gauge__ro { border-left: 1px solid var(--hairline); }
+.gauge__ro-grid .gauge__ro-label { white-space: nowrap; }
+@media (max-width: 860px) {
+  .gauge__ro-grid { grid-template-columns: repeat(3, 1fr); }
+  .gauge__ro-grid .gauge__ro:nth-child(n+4) { border-left: none; border-top: 1px solid var(--hairline); }
+  .gauge__ro-grid .gauge__ro:nth-child(4) { border-left: 1px solid var(--hairline); }
+}
+
+/* ---- Live 壁：两列 grid → 单列大卡（避免右半边空、保证每会话占满全宽） ---- */
+.wall {
+  grid-template-columns: 1fr;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+.wall > .session { margin: 0; }
+
+/* ---- 时间线节点点击态（此前只是 hover tooltip，现可点击看详情） ---- */
+.tnode--btn { cursor: pointer; }
+.tnode--btn:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.tnode.is-selected {
+  background: color-mix(in srgb, var(--node-color, var(--blue)) 14%, transparent);
+  border-color: color-mix(in srgb, var(--node-color, var(--blue)) 45%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--node-color, var(--blue)) 30%, transparent),
+    0 6px 18px -10px rgba(0,0,0,0.6);
+}
+.tnode.is-selected .tnode__mark {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--node-color, var(--blue)) 28%, transparent);
+}
+.tnode.is-selected .tnode__time { color: var(--ink); }
+
+/* ---- 点击节点弹出的详情面板 ---- */
+.wc__detail {
+  margin-top: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--dc) 40%, var(--hairline));
+  border-left-width: 3px;
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--dc) 9%, transparent), transparent 46px),
+    var(--panel);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.03),
+    0 10px 24px -14px rgba(0,0,0,0.7);
+  animation: ccl-detail 0.22s ease-out;
+}
+@keyframes ccl-detail {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.wc__detail-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--dc) 22%, var(--hairline));
+}
+.wc__detail-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+.wc__detail-time {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.wc__detail-close {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+.wc__detail-close:hover {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--dc) 50%, var(--hairline));
+}
+.wc__detail-sub {
+  padding: 0.6rem 0.75rem 0.2rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--dc) 80%, var(--ink));
+}
+.wc__detail-lines {
+  padding: 0.35rem 0.75rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+.wc__detail-line {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  word-break: break-word;
+}
+.wc__detail-hint {
+  padding: 0.4rem 0.75rem 0.65rem;
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+/* ================================================================
+   light 专属微调 —— 浅底上 hover 用暗色半透明而非白色高光；
+   其余均由 :root light 变量 + 上面的通用规则自动适配。
+   ================================================================ */
+[data-theme="light"] .tnode:hover { background: rgba(33, 28, 21, 0.05); }
+[data-theme="light"] .rail__item:hover { background: rgba(33, 28, 21, 0.05); }
+[data-theme="light"] .workcell,
+[data-theme="light"] .session {
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.6),
+    0 14px 30px -18px rgba(90, 70, 40, 0.35);
+}
+
+/* ================================================================
+   主题切换按钮（通用）
+   ================================================================ */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.theme-toggle:hover {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--coral) 45%, var(--hairline));
+  background: color-mix(in srgb, var(--coral) 10%, transparent);
+}
+.theme-toggle__icon { font-size: 0.9rem; line-height: 1; }
+.rail__footer {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--hairline);
+}
+

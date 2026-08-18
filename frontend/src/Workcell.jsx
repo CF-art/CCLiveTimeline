@@ -184,13 +184,13 @@ function Prop({ kind }) {
    时间线节点 — 工作足迹的一行
    每行：时间 + 图标 + 简要说明(title · detail前几个字) + ×N
    ============================================================ */
-function TrackNode({ group, isActive }) {
+function TrackNode({ group, isActive, selected, onSelect }) {
   const meta = eventMeta(group.first.type)
-  // 简要说明：title 为主，detail 截前 20 字为辅
+  // 简要说明：title 为主，detail 完整拼接为辅（显示全，换行交给 CSS）
   const detail = (group.last?.detail || group.first?.detail || '').trim()
   const brief = group.first.title
-    ? (detail && detail !== group.first.title ? `${group.first.title} · ${detail.slice(0, 20)}${detail.length > 20 ? '…' : ''}` : group.first.title)
-    : (detail ? detail.slice(0, 24) + (detail.length > 24 ? '…' : '') : meta.label)
+    ? (detail && detail !== group.first.title ? `${group.first.title} · ${detail}` : group.first.title)
+    : (detail || meta.label)
   // 展开时展示每一次的细节（去重，保持顺序）
   const uniqDetails = []
   for (const ev of group.events) {
@@ -198,7 +198,13 @@ function TrackNode({ group, isActive }) {
     if (d && !uniqDetails.includes(d)) uniqDetails.push(d)
   }
   return (
-    <div className={`tnode ${isActive ? 'tnode--active' : ''} tnode--${group.first.type.toLowerCase()}`}>
+    <div
+      className={`tnode tnode--btn ${isActive ? 'tnode--active' : ''} ${selected ? 'is-selected' : ''} tnode--${group.first.type.toLowerCase()}`}
+      role="button"
+      tabIndex={0}
+      onClick={() => onSelect(group)}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(group) } }}
+    >
       <span className="tnode__time">{formatTime(group.first.timestamp)}</span>
       <div
         className="tnode__mark"
@@ -271,6 +277,7 @@ const AGENT_ACCENTS = {
 }
 
 export default function Workcell({ agent, events }) {
+  const [selected, setSelected] = React.useState(null)
   const sorted = [...events].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
   // 轨道按时间正序折叠相邻同类，再反转使最新在顶部（从下到上推进）
   const chrono = [...sorted].reverse()
@@ -324,7 +331,7 @@ export default function Workcell({ agent, events }) {
         <div className="track">
           {groups.map((g, i) => (
             <React.Fragment key={g.id}>
-              <TrackNode group={g} isActive={i === activeIdx} />
+              <TrackNode group={g} isActive={i === activeIdx} selected={selected === g} onSelect={setSelected} />
               {i < groups.length - 1 && <span className="track__arrow" aria-hidden="true" />}
             </React.Fragment>
           ))}
@@ -332,6 +339,32 @@ export default function Workcell({ agent, events }) {
       ) : (
         <div className="track track--empty">还没有动作 · 正在安静守候</div>
       )}
+
+      {/* 点击节点弹出的详情面板 */}
+      {selected && (() => {
+        const sm = eventMeta(selected.first.type)
+        const uniq = []
+        for (const ev of selected.events) {
+          const d = (ev.detail || '').trim()
+          if (d && !uniq.includes(d)) uniq.push(d)
+        }
+        return (
+          <div className="wc__detail" style={{ '--dc': sm.color }}>
+            <div className="wc__detail-head">
+              <span className="wc__detail-title">{sm.emoji} {sm.label}{selected.count > 1 ? ` ×${selected.count}` : ''}</span>
+              <span className="wc__detail-time">{formatTime(selected.first.timestamp)}</span>
+              <button type="button" className="wc__detail-close" onClick={() => setSelected(null)} aria-label="关闭">✕</button>
+            </div>
+            {selected.first.title && <div className="wc__detail-sub">{selected.first.title}</div>}
+            {uniq.length > 0 && (
+              <div className="wc__detail-lines">
+                {uniq.map((d, i) => <div key={i} className="wc__detail-line">› {d}</div>)}
+              </div>
+            )}
+            <div className="wc__detail-hint">再次点击其他节点可切换查看</div>
+          </div>
+        )
+      })()}
     </section>
   )
 }

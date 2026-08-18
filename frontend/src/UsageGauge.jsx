@@ -1,12 +1,14 @@
 import React, { useMemo } from 'react'
 
 /* ============================================================
-   UsageGauge — 一个会话的"LLM 用量读数"。
-   轻量的量化卡片：把这位伙伴这次会话调用了多少 token、花了多久
-   一目了然地读出来。
+   UsageGauge — 一个会话的"用量读数 + 会话指标"。
+   轻量量化卡，把这位伙伴这次会话的关键数字一目了然读出来：
+     - 会话指标带：工具调用 · LLM 调用 · 事件 · 错误 · 已进行时长
      - Token 读数（in / out / cache read / cache write）
      - 单次耗时读数（avg / p99）
-   transcript 拿不到首字符响应时长(TTFT)，故不呈现。
+   "工具调用"按执行类动作事件界定：
+     READ/WRITE/RUN/TEST 计入工具调用；ERROR 单独计错误；
+     纯思维/状态（THINKING/WAITING/MESSAGE/SUCCESS/START）不属工具调用。
    ============================================================ */
 
 // 千分位：12345 -> '12,345'
@@ -43,6 +45,45 @@ export function usageStats(calls = []) {
   }
 }
 
+// 执行类动作事件计为"工具调用"；ERROR 单独统计
+const TOOL_TYPES = new Set(['READING', 'WRITING', 'RUNNING', 'TESTING'])
+
+export function sessionStats(events = [], calls = []) {
+  let toolCalls = 0, errors = 0
+  for (const ev of events) {
+    if (TOOL_TYPES.has(ev.type)) toolCalls += 1
+    else if (ev.type === 'ERROR') errors += 1
+  }
+  return {
+    toolCalls,
+    errors,
+    eventCount: events.length,
+    llmCalls: calls.length,
+  }
+}
+
+// 会话时长：优先用 end_time - start_time；running 则用 now - start_time
+function sessionDur(session) {
+  if (!session?.start_time) return null
+  const start = new Date(session.start_time).getTime()
+  if (Number.isNaN(start)) return null
+  const end = session.end_time ? new Date(session.end_time).getTime() : Date.now()
+  if (Number.isNaN(end)) return null
+  return Math.max(0, (end - start) / 1000) // seconds
+}
+
+function Metric({ icon, label, value }) {
+  return (
+    <div className="gauge__metric">
+      <span className="gauge__metric-icon" aria-hidden="true">{icon}</span>
+      <span className="gauge__metric-body">
+        <span className="gauge__metric-label">{label}</span>
+        <span className="gauge__metric-value">{value}</span>
+      </span>
+    </div>
+  )
+}
+
 function Readout({ label, value, unit, accent }) {
   return (
     <div className={`gauge__ro gauge__ro--${accent}`}>
@@ -52,33 +93,40 @@ function Readout({ label, value, unit, accent }) {
   )
 }
 
-export default function UsageGauge({ calls = [], live = false }) {
+export default function UsageGauge({ calls = [], events = [], session = null, live = false }) {
   const stats = useMemo(() => usageStats(calls), [calls])
-  const idle = stats.calls === 0
+  const sess = useMemo(() => sessionStats(events, calls), [events, calls])
+  const idle = stats.calls === 0 && sess.eventCount === 0
+  const dur = session ? sessionDur(session) : null
 
   return (
     <div className={`gauge gauge--${idle ? 'idle' : 'on'} ${live ? 'gauge--live' : ''}`}>
       <div className="gauge__cap">
-        <span className="gauge__name">LLM · 用量</span>
+        <span className="gauge__name">会话指标</span>
         <span className="gauge__rec">
           <span className="led-dot is-on" />
           {live ? '实时计量' : '回放'}
         </span>
       </div>
 
-      <div className="gauge__tokens">
-        <Readout label="in" value={fmt(stats.input)} accent="blue" />
-        <Readout label="out" value={fmt(stats.output)} accent="amber" />
-        <Readout label="cache·读" value={fmt(stats.cacheRead)} accent="green" />
-        <Readout label="cache·写" value={fmt(stats.cacheWrite)} accent="muted" />
+      <div className="gauge__metrics">
+        <Metric icon="🔧" label="工具调用" value={fmt(sess.toolCalls)} />
+        <Metric icon="✨" label="LLM 调用" value={fmt(sess.llmCalls)} />
+        <Metric icon="⏱" label="已进行" value={dur != null ? fmtDur(dur) : '—'} />
       </div>
 
       <div className="gauge__divider" />
 
-      <div className="gauge__timing">
-        <span className="gauge__calls">{fmt(stats.calls)}<em>次调用</em></span>
-        <Readout label="单次 avg" value={fmtDur(stats.avg)} accent="green" />
-        <Readout label="单次 p99" value={fmtDur(stats.p99)} accent="coral" />
+      <div className="gauge__llm">
+        <span className="gauge__llm-label">LLM · 用量与耗时</span>
+        <div className="gauge__ro-grid">
+          <Readout label="in" value={fmt(stats.input)} accent="blue" />
+          <Readout label="out" value={fmt(stats.output)} accent="amber" />
+          <Readout label="cache 读" value={fmt(stats.cacheRead)} accent="green" />
+          <Readout label="cache 写" value={fmt(stats.cacheWrite)} accent="muted" />
+          <Readout label="平均耗时" value={fmtDur(stats.avg)} accent="green" />
+          <Readout label="P99 耗时" value={fmtDur(stats.p99)} accent="coral" />
+        </div>
       </div>
     </div>
   )

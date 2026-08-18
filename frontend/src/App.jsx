@@ -13,11 +13,33 @@ const wsHost = () => {
   return `${proto}://${window.location.host}`
 }
 
+const THEME_KEY = 'cc-timeline-theme'
+// 明暗主题：记住用户选择，否则跟随系统偏好，兜底 dark。
+function initialTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY)
+    if (saved === 'dark' || saved === 'light') return saved
+  } catch { /* ignore */ }
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: light)').matches) {
+    return 'light'
+  }
+  return 'dark'
+}
+function useTheme() {
+  const [theme, setTheme] = React.useState(initialTheme)
+  React.useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try { localStorage.setItem(THEME_KEY, theme) } catch { /* ignore */ }
+  }, [theme])
+  const toggle = React.useCallback(() => setTheme((t) => (t === 'dark' ? 'light' : 'dark')), [])
+  return [theme, toggle]
+}
+
 // ============================================================
-//  Session workcell — the "machine shop" card on the floor
-//  一个 session = 一位在线工作的光心伙伴；每个 agent 一个 Workcell。
+//  SessionPage — 一个会话的整屏页（会话头 + 用量 + 各 agent 的 Workcell）。
+//  每次只渲染一个会话；running 会话由 ws 实时推进。
 // ============================================================
-function LiveSessionBlock({ sessionId, session, agents, events, usageCalls }) {
+function SessionPage({ sessionId, session, agents, events, usageCalls, live }) {
   const eventsByAgent = useMemo(() => {
     const map = {}
     for (const ev of events) (map[ev.agent_id] = map[ev.agent_id] || []).push(ev)
@@ -25,12 +47,11 @@ function LiveSessionBlock({ sessionId, session, agents, events, usageCalls }) {
   }, [events])
 
   const title = session?.prompt || (session ? session.project_path.split('/').pop() : 'Running session')
-  const isLive = session?.status === 'running'
 
   return (
-    <section className={`session ${isLive ? 'session--live' : ''}`}>
+    <section className={`session ${live ? 'session--live' : ''}`}>
       <header className="session__bar">
-        <span className={`led-dot ${isLive ? 'is-on' : ''}`} />
+        <span className={`led-dot ${live ? 'is-on' : ''}`} />
         <div className="session__id">
           <span className="session__title">{title}</span>
           <span className="session__path">{session?.project_path || sessionId}</span>
@@ -41,7 +62,7 @@ function LiveSessionBlock({ sessionId, session, agents, events, usageCalls }) {
           </span>
         )}
       </header>
-      <UsageGauge calls={usageCalls} live={isLive} />
+      <UsageGauge calls={usageCalls} events={events} session={session} live={live} />
       {agents.length === 0 ? (
         <div className="track track--empty">还没有动作 · 正在安静守候</div>
       ) : (
@@ -58,25 +79,34 @@ function LiveSessionBlock({ sessionId, session, agents, events, usageCalls }) {
 }
 
 // ============================================================
-//  Sidebar picker
+//  Sidebar picker — 进行中 / 历史会话列表，点选中哪一个显示哪一个。
 // ============================================================
-function SessionPicker({ view, sessions, onLive, onSelect }) {
+function SessionPicker({ sessions, selId, onSelect }) {
   const running = sessions.filter((s) => s.status === 'running')
   const history = sessions.filter((s) => s.status !== 'running')
   return (
     <div>
-      <div className="rail__section">
-        <button
-          onClick={onLive}
-          className={`rail__item ${view === 'live' ? 'is-active' : ''}`}
-        >
-          <span className={`led-dot ${running.length ? 'is-on' : ''}`} />
-          <span className="rail__item-main">
-            <span className="rail__item-title">Live · 全部进行中</span>
-            <span className="rail__item-sub">{running.length} active session{running.length === 1 ? '' : 's'}</span>
-          </span>
-        </button>
-      </div>
+      {running.length > 0 && (
+        <div className="rail__section">
+          <div className="rail__section-head">
+            <span className="led-dot is-on" />
+            <span className="eyebrow">进行中</span>
+          </div>
+          {running.map((s) => (
+            <button
+              key={s.id}
+              onClick={() => onSelect(s.id)}
+              className={`rail__item ${selId === s.id ? 'is-active' : ''}`}
+            >
+              <span className="led-dot is-on" />
+              <span className="rail__item-main">
+                <span className="rail__item-title">{s.prompt || s.project_path.split('/').pop()}</span>
+                <span className="rail__item-sub">{s.event_count} events · live</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="rail__section">
         <div className="rail__section-head">
@@ -89,7 +119,7 @@ function SessionPicker({ view, sessions, onLive, onSelect }) {
             <button
               key={s.id}
               onClick={() => onSelect(s.id)}
-              className={`rail__item ${view !== 'live' && view === s.id ? 'is-active' : ''}`}
+              className={`rail__item ${selId === s.id ? 'is-active' : ''}`}
             >
               <span className="led-dot" />
               <span className="rail__item-main">
@@ -146,56 +176,63 @@ function Boot({ done, onDone }) {
 }
 
 // ============================================================
-//  App
+//  App — 左侧选会话，右侧整屏显示当前选中的那个会话。
 // ============================================================
 export default function App() {
   const demo = useDemo(DEMO)
+  const [theme, toggleTheme] = useTheme()
   const [sessionsState, setSessions] = useState([])
-  const [view, setView] = useState('live')
+  const [selId, setSelId] = useState(null)
   const [singleState, setSingle] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [connected, setConnected] = useState(false)
-  const [liveMapState, setLiveMap] = useState({})
   const [bootDone, setBootDone] = useState(false)
-  const wsRefs = useRef(new Map())
+  const wsRef = useRef(null)
 
-  // 演示模式：数据来自浏览器内 mock 引擎；否则走实时后端。
-  const sessions = DEMO ? demo.sessions : sessionsState
-  const liveMap = DEMO ? demo.liveMap : liveMapState
-  const single = DEMO ? (view !== 'live' ? demo.history[view] || null : null) : singleState
-
-  // 演示会话（project_path 以 /demo/ 开头）排到最后，避免挡在真实会话前面。
-  // 用稳定排序，保持同 rank 内的原始顺序不变。
+  // 过滤掉演示会话（/demo/ 开头），不在侧栏与主区出现。
   const isDemoSession = (s) => !!s?.project_path && s.project_path.startsWith('/demo/')
-  const sortedSessions = useMemo(
-    () => [...sessions].sort((a, b) => Number(isDemoSession(a)) - Number(isDemoSession(b))),
-    [sessions],
-  )
+  const allSessions = DEMO ? demo.sessions : sessionsState
+  const sessions = useMemo(() => allSessions.filter((s) => !isDemoSession(s)), [allSessions])
+
+  // 当前选中会话的数据：DEMO 直接取模拟数据；实时模式取 /timeline 返回 + ws 实时更新。
+  const sel = selId == null
+    ? null
+    : (DEMO ? demo.byId[selId] || null : singleState)
+
+  const runningCount = sessions.filter((s) => s.status === 'running').length
 
   const refreshSessions = () => {
     if (DEMO) return
     fetch(`${API}/sessions`).then((r) => r.json()).then(setSessions).catch(() => {})
   }
-
   useEffect(() => { if (DEMO) return; refreshSessions() }, [])
 
-  // single-session (history) view
+  // 首次进入：自动选中第一个进行中的会话（否则第一份历史）。
   useEffect(() => {
-    if (DEMO || view === 'live') return
-    setLoading(true); setError(null); setConnected(false)
-    fetch(`${API}/session/${view}/timeline`)
+    if (selId != null || sessions.length === 0) return
+    const first = sessions.find((s) => s.status === 'running') || sessions[0]
+    setSelId(first.id)
+  }, [selId, sessions])
+
+  // 选中会话：拉 timeline + 打开该会话的 ws 实时推送。
+  useEffect(() => {
+    if (DEMO) return
+    if (selId == null) { setSingle(null); setConnected(false); return }
+    setLoading(true); setError(null)
+    fetch(`${API}/session/${selId}/timeline`)
       .then((r) => {
         if (r.status === 404) throw Object.assign(new Error('not found'), { notFound: true })
         if (!r.ok) throw new Error('timeline load failed')
         return r.json()
       })
       .then(setSingle)
-      .catch((e) => (e.notFound ? setView('live') : setError(e.message)))
+      .catch((e) => (e.notFound ? setSelId(null) : setError(e.message)))
       .finally(() => setLoading(false))
 
     const wsProto = window.location.protocol === 'https:' ? 'wss' : 'ws'
-    const ws = new WebSocket(`${wsProto}://${window.location.host}/ws/session/${view}`)
+    const ws = new WebSocket(`${wsProto}://${window.location.host}/ws/session/${selId}`)
+    wsRef.current = ws
     ws.onopen = () => setConnected(true)
     ws.onclose = () => setConnected(false)
     ws.onerror = () => setConnected(false)
@@ -221,78 +258,21 @@ export default function App() {
         refreshSessions()
       }
     }
-    return () => ws.close()
-  }, [view])
+    return () => { ws.close(); if (wsRef.current === ws) wsRef.current = null }
+  }, [selId])
 
   const bottomRef = useRef(null)
   useEffect(() => {
+    // 已完成会话：事件加载完自动滚到底；进行中会话保持自由浏览不打扰。
+    if (sel?.session?.status !== 'completed') return
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [single?.events?.length])
+  }, [sel?.events?.length]) // eslint-disable-line
 
-  // live view: load + ws per running session
-  useEffect(() => {
-    if (DEMO || view !== 'live') return
-    const running = sessions.filter((s) => s.status === 'running')
-    const prevRefs = wsRefs.current
-    if (running.length === 0) { setLiveMap({}); setConnected(false); return }
-    setConnected(true)
-
-    running.forEach((s) => {
-      if (liveMap[s.id]) return
-      fetch(`${API}/session/${s.id}/timeline`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (!data) return
-          setLiveMap((m) => (m[s.id] ? m : { ...m, [s.id]: data }))
-        })
-        .catch(() => {})
-    })
-
-    const wsHostStr = wsHost()
-    running.forEach((s) => {
-      if (prevRefs.has(s.id)) return
-      const ws = new WebSocket(`${wsHostStr}/ws/session/${s.id}`)
-      ws.onmessage = (msg) => {
-        let p; try { p = JSON.parse(msg.data) } catch { return }
-        if (p.type === 'event') {
-          setLiveMap((m) => {
-            const cur = m[s.id]
-            if (!cur) return m
-            if (cur.events.some((e) => e.id === p.data.id)) return m
-            return { ...m, [s.id]: { ...cur, events: [...cur.events, p.data] } }
-          })
-        }
-        if (p.type === 'llm_call') {
-          setLiveMap((m) => {
-            const cur = m[s.id]
-            if (!cur) return m
-            const calls = cur.usage_calls || []
-            if (calls.some((c) => c.id === p.data.id)) return m
-            return { ...m, [s.id]: { ...cur, usage_calls: [...calls, p.data] } }
-          })
-        }
-        if (p.type === 'session_end') {
-          setLiveMap((m) => {
-            const cur = m[s.id]
-            if (!cur) return m
-            return { ...m, [s.id]: { ...cur, session: { ...cur.session, status: 'completed' } } }
-          })
-          refreshSessions()
-        }
-      }
-      prevRefs.set(s.id, ws)
-    })
-
-    prevRefs.forEach((ws, id) => {
-      if (!running.some((s) => s.id === id)) { ws.close(); prevRefs.delete(id) }
-    })
-  }, [view, sessions, sessions.filter((s) => s.status === 'running').length]) // eslint-disable-line
-
-  const running = sortedSessions.filter((s) => s.status === 'running')
-  const openLive = () => setView('live')
-  const openSingle = (id) => setView(id)
-  const singleTitle =
-    single?.session?.prompt || single?.session?.project_path.split('/').pop() || '历史会话'
+  const selSession = sel?.session || null
+  const selIsLive = selSession?.status === 'running'
+  const selTitle =
+    selSession?.prompt ||
+    (selSession ? selSession.project_path.split('/').pop() : '选择一个会话')
 
   // any key / pointer skips the boot intro
   useEffect(() => {
@@ -316,85 +296,67 @@ export default function App() {
           </div>
           <span className="eyebrow">agent observability layer</span>
         </div>
-        <SessionPicker view={view} sessions={sortedSessions} onLive={openLive} onSelect={openSingle} />
+        <SessionPicker sessions={sessions} selId={selId} onSelect={setSelId} />
+        <div className="rail__footer">
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label="切换明暗主题"
+            title={`切换主题（当前 ${theme === 'dark' ? '暗色' : '明亮'}）`}
+          >
+            <span className="theme-toggle__icon" aria-hidden="true">
+              {theme === 'dark' ? '☀️' : '🌙'}
+            </span>
+            <span>{theme === 'dark' ? '明亮模式' : '暗色模式'}</span>
+          </button>
+        </div>
       </aside>
 
       <main className="flex-1 overflow-y-auto min-w-0">
         <header className="topbar">
           <div className="md:hidden display" style={{ fontSize: '1.3rem' }}>cc·live</div>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div className="topbar__title">{view === 'live' ? 'Live · 正在工作中' : singleTitle}</div>
-            {view !== 'live' && single?.session && (
-              <div className="topbar__path">{single.session.project_path}</div>
+            <div className="topbar__title">{selSession ? selTitle : '选择一个会话'}</div>
+            {selSession?.project_path && (
+              <div className="topbar__path">{selSession.project_path}</div>
             )}
           </div>
-          <StatusBadge connected={connected} live={view === 'live'} runningCount={running.length} demo={DEMO} />
+          <StatusBadge connected={DEMO || connected} live={selIsLive} runningCount={runningCount} demo={DEMO} />
         </header>
 
         <div className="p-5">
-          {error && view !== 'live' && (
+          {error && (
             <div className="mb-5 text-sm text-[#a8431f] bg-[rgba(217,119,87,0.12)] border border-[rgba(217,119,87,0.4)] rounded-xl px-4 py-3">
               {error}
             </div>
           )}
 
-          {view === 'live' ? (
-            running.length === 0 ? (
-              <div className="emptystate">
-                <div className="display" style={{ fontSize: '3.2rem', lineHeight: 1 }}>🛌</div>
-                <div style={{ marginTop: '0.6rem', fontSize: '0.9rem' }}>当前没有正在进行的会话</div>
-                <div style={{ marginTop: '0.3rem', fontSize: '0.78rem', color: 'var(--muted)' }}>
-                  新开 Claude Code 后，活动会自动出现在这里
-                </div>
-              </div>
-            ) : (
-              <div className="wall">
-                {running.map((s) => (
-                  <LiveSessionBlock
-                    key={s.id}
-                    sessionId={s.id}
-                    session={liveMap[s.id]?.session}
-                    agents={liveMap[s.id]?.agents || []}
-                    events={liveMap[s.id]?.events || []}
-                    usageCalls={liveMap[s.id]?.usage_calls || []}
-                  />
-                ))}
-              </div>
-            )
-          ) : (
-            <div className="space-y-5">
-              {loading && <div className="term__empty" style={{ color: 'var(--muted)' }}>loading timeline…</div>}
-              {single && (
-                <section className="session">
-                  <header className="session__bar">
-                    <span className="led-dot" />
-                    <div className="session__id">
-                      <span className="session__title">replay · {single.session?.project_path?.split('/').pop()}</span>
-                      <span className="session__path">{single.session?.project_path}</span>
-                    </div>
-                    {single.session?.start_time && (
-                      <span className="session__start" title={`对话开始于 ${single.session.start_time}`}>
-                        <i />{formatDateTime(single.session.start_time)}
-                      </span>
-                    )}
-                  </header>
-                  <UsageGauge calls={single.usage_calls || []} />
-                  {(single.agents || []).length === 0 ? (
-                    <div className="track track--empty">该会话暂无事件</div>
-                  ) : (
-                    (single.agents || []).map((agent, i) => (
-                      <Workcell
-                        key={agent.id}
-                        agent={agent}
-                        events={(single.events || []).filter((e) => e.agent_id === agent.id)}
-                      />
-                    ))
-                  )}
-                </section>
-              )}
-              <div ref={bottomRef} />
-            </div>
+          {loading && !sel && (
+            <div className="term__empty" style={{ color: 'var(--muted)' }}>loading timeline…</div>
           )}
+
+          {sel == null && !loading ? (
+            <div className="emptystate">
+              <div className="display" style={{ fontSize: '3.2rem', lineHeight: 1 }}>🧭</div>
+              <div style={{ marginTop: '0.6rem', fontSize: '0.9rem' }}>从左侧选择一个会话</div>
+              <div style={{ marginTop: '0.3rem', fontSize: '0.78rem', color: 'var(--muted)' }}>
+                进行中 / 历史的会话都以整屏呈现
+              </div>
+            </div>
+          ) : (
+            sel && (
+              <SessionPage
+                sessionId={selId}
+                session={sel.session}
+                agents={sel.agents || []}
+                events={sel.events || []}
+                usageCalls={sel.usage_calls || []}
+                live={selIsLive}
+              />
+            )
+          )}
+          <div ref={bottomRef} />
         </div>
       </main>
     </div>
