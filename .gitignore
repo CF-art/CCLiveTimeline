@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Runtime data (SQLite, local transcripts)
+backend/data/
+*.db
+*.sqlite3
+
+# Node / frontend build
+node_modules/
+frontend/dist/
+*.log
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Local / machine-specific config (gitignored, not shared)
+.claude/
